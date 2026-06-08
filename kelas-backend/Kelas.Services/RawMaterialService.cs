@@ -123,6 +123,7 @@ public class RawMaterialService : IRawMaterialService
         ValidateName(request.Name);
         ValidateUnit(request.Unit);
         ValidateMinStock(request.MinStock);
+        ValidateLastPricePerUnit(request.LastPricePerUnit);
 
         var trimmedName = request.Name.Trim();
 
@@ -133,6 +134,8 @@ public class RawMaterialService : IRawMaterialService
         entity.Name = trimmedName;
         entity.Unit = request.Unit;
         entity.MinStock = request.MinStock;
+        if (request.LastPricePerUnit.HasValue)
+            entity.LastPricePerUnit = request.LastPricePerUnit.Value;
 
         await _rawMaterialRepository.UpdateAsync(id, entity);
 
@@ -189,6 +192,12 @@ public class RawMaterialService : IRawMaterialService
     {
         if (minStock < 0)
             throw new BusinessException("El stock mínimo debe ser mayor o igual a 0.");
+    }
+
+    private static void ValidateLastPricePerUnit(decimal? lastPricePerUnit)
+    {
+        if (lastPricePerUnit.HasValue && lastPricePerUnit.Value < 0)
+            throw new BusinessException("El precio vigente debe ser mayor o igual a 0.");
     }
 
     private static RawMaterialDetailResponse MapToDetailResponse(RawMaterial entity, decimal currentQuantity) => new()

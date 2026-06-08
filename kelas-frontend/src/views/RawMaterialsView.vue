@@ -92,6 +92,22 @@
           </FormField>
         </div>
 
+        <FormField
+          v-if="isEditing"
+          label="Precio Vigente"
+          :error="formErrors.lastPricePerUnit"
+          :required="true"
+        >
+          <input
+            v-model.number="form.lastPricePerUnit"
+            type="number"
+            min="0"
+            step="any"
+            placeholder="Ej: 1250"
+            :disabled="submitting"
+          />
+        </FormField>
+
         <p v-if="formError" class="form-general-error">{{ formError }}</p>
       </form>
 
@@ -193,11 +209,12 @@ const isEditing = ref(false)
 const editingId = ref(null)
 const submitting = ref(false)
 const formError = ref('')
-const formErrors = ref({ nombre: '', unidad: '', minStock: '' })
+const formErrors = ref({ nombre: '', unidad: '', minStock: '', lastPricePerUnit: '' })
 const form = ref({
   nombre: '',
   unidad: '',
-  minStock: 0
+  minStock: 0,
+  lastPricePerUnit: 0
 })
 
 // Notification
@@ -206,10 +223,17 @@ let notificationTimeout = null
 
 // Computed
 const isFormValid = computed(() => {
+  const validPrice = !isEditing.value || (
+    form.value.lastPricePerUnit !== '' &&
+    form.value.lastPricePerUnit != null &&
+    Number(form.value.lastPricePerUnit) >= 0
+  )
+
   return (
     form.value.nombre.trim() !== '' &&
     form.value.unidad !== '' &&
-    form.value.minStock >= 0
+    form.value.minStock >= 0 &&
+    validPrice
   )
 })
 
@@ -267,9 +291,9 @@ async function fetchMaterials() {
 function openCreateModal() {
   isEditing.value = false
   editingId.value = null
-  form.value = { nombre: '', unidad: '', minStock: 0 }
+  form.value = { nombre: '', unidad: '', minStock: 0, lastPricePerUnit: 0 }
   formError.value = ''
-  formErrors.value = { nombre: '', unidad: '', minStock: '' }
+  formErrors.value = { nombre: '', unidad: '', minStock: '', lastPricePerUnit: '' }
   showModal.value = true
 }
 
@@ -279,10 +303,11 @@ function openEditModal(row) {
   form.value = {
     nombre: row.name,
     unidad: row.unit,
-    minStock: row.minStock
+    minStock: row.minStock,
+    lastPricePerUnit: row.lastPricePerUnit ?? 0
   }
   formError.value = ''
-  formErrors.value = { nombre: '', unidad: '', minStock: '' }
+  formErrors.value = { nombre: '', unidad: '', minStock: '', lastPricePerUnit: '' }
   showModal.value = true
 }
 
@@ -295,13 +320,17 @@ async function handleSubmit() {
   if (!isFormValid.value || submitting.value) return
 
   formError.value = ''
-  formErrors.value = { nombre: '', unidad: '', minStock: '' }
+  formErrors.value = { nombre: '', unidad: '', minStock: '', lastPricePerUnit: '' }
   submitting.value = true
 
   const payload = {
     name: form.value.nombre.trim(),
     unit: form.value.unidad,
     minStock: form.value.minStock
+  }
+
+  if (isEditing.value) {
+    payload.lastPricePerUnit = Number(form.value.lastPricePerUnit)
   }
 
   try {
