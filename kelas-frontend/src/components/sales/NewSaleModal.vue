@@ -253,8 +253,9 @@ const calculations = computed(() => {
   const taxCostAmount = subtotal * (form.value.taxCostPercent / 100)
   const channelCostAmount = subtotal * (form.value.channelCostPercent / 100)
   
-  const grossIncome = (subtotal - discountAmount) + form.value.shippingCost
-  const grossProfit = grossIncome - totalCOGS - form.value.shippingCost
+  const shippingCost = Number(form.value.shippingCost)
+  const grossIncome = (subtotal - discountAmount) + shippingCost
+  const grossProfit = grossIncome - totalCOGS - shippingCost
   const netProfit = grossProfit - taxCostAmount - channelCostAmount
   
   return {
@@ -313,11 +314,11 @@ async function handleSubmit() {
       productId: i.productId,
       quantity: i.quantity
     })),
-    shippingCost: form.value.shippingCost,
+    shippingCost: Number(form.value.shippingCost),
     shippingDetail: form.value.shippingDetail,
-    discountPercent: form.value.discountPercent,
-    taxCostPercent: form.value.taxCostPercent,
-    channelCostPercent: form.value.channelCostPercent,
+    discountPercent: Number(form.value.discountPercent),
+    taxCostPercent: Number(form.value.taxCostPercent),
+    channelCostPercent: Number(form.value.channelCostPercent),
     notes: form.value.notes
   }
 
