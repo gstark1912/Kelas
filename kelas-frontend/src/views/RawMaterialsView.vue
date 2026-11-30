@@ -172,7 +172,7 @@ import AdjustmentModal from '@/components/raw-materials/AdjustmentModal.vue'
 import StockMovementsModal from '@/components/raw-materials/StockMovementsModal.vue'
 
 // Constants
-const validUnits = ['gr', 'kg', 'ml', 'lt', 'unidad', 'cm']
+const validUnits = ['gr', 'kg', 'ml', 'lt', 'unidad', 'cm', 'cm2']
 
 const columns = [
   { key: 'name', label: 'Materia Prima' },

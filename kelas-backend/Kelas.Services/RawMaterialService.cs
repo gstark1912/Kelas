@@ -18,7 +18,7 @@ public class RawMaterialService : IRawMaterialService
 
     private static readonly HashSet<string> ValidUnits = new()
     {
-        "gr", "kg", "ml", "lt", "unidad", "cm"
+        "gr", "kg", "ml", "lt", "unidad", "cm", "cm2"
     };
 
     public RawMaterialService(
@@ -185,7 +185,7 @@ public class RawMaterialService : IRawMaterialService
     private static void ValidateUnit(string unit)
     {
         if (!ValidUnits.Contains(unit))
-            throw new BusinessException($"La unidad '{unit}' no es válida. Unidades permitidas: gr, kg, ml, lt, unidad, cm.");
+            throw new BusinessException($"La unidad '{unit}' no es válida. Unidades permitidas: {string.Join(", ", ValidUnits)}.");
     }
 
     private static void ValidateMinStock(decimal minStock)
