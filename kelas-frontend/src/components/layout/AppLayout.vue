@@ -1,9 +1,19 @@
 <template>
-  <div class="layout">
-    <AppSidebar />
+  <div class="layout" :class="{ 'sidebar-open': sidebarOpen }">
+    <AppSidebar v-show="sidebarOpen" id="app-sidebar" />
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-left">
+          <button
+            class="menu-toggle"
+            type="button"
+            aria-controls="app-sidebar"
+            :aria-expanded="sidebarOpen"
+            :aria-label="sidebarOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'"
+            @click="sidebarOpen = !sidebarOpen"
+          >
+            <span class="menu-icon" aria-hidden="true">☰</span>
+          </button>
           <span class="topbar-title">{{ pageTitle }}</span>
         </div>
         <div class="topbar-right">
@@ -18,11 +28,12 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppSidebar from './AppSidebar.vue'
 
 const route = useRoute()
+const sidebarOpen = ref(true)
 
 const pageTitles = {
   '/': 'Dashboard',
@@ -52,11 +63,14 @@ const currentMonth = computed(() => {
 }
 
 .main-area {
-  margin-left: var(--sidebar-width, 240px);
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+}
+
+.sidebar-open .main-area {
+  margin-left: var(--sidebar-width, 240px);
 }
 
 .topbar {
@@ -76,6 +90,28 @@ const currentMonth = computed(() => {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.menu-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border, #e5e5e7);
+  border-radius: var(--radius, 6px);
+  background: var(--color-bg, #ffffff);
+  color: var(--color-text, #1a1a1a);
+  cursor: pointer;
+}
+
+.menu-toggle:hover {
+  background: var(--color-bg-hover, #f0f0f2);
+}
+
+.menu-icon {
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .topbar-title {
