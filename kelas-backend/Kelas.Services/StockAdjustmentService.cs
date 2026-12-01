@@ -115,6 +115,11 @@ public class StockAdjustmentService : IStockAdjustmentService
         }
     }
 
+    public Task<Stock?> GetStockInSessionAsync(string itemType, string itemId, object session)
+    {
+        return _stockRepository.GetStockInSessionAsync(itemType, itemId, session);
+    }
+
     public Task<Stock?> GetStockByItemAsync(string itemType, string itemId)
     {
         ValidateItemType(itemType);

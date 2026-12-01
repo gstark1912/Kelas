@@ -18,6 +18,19 @@ public class ProductionBatchesController : ControllerBase
         _service = service;
     }
 
+    [HttpGet("{id}/reversal")]
+    public async Task<ActionResult<RevertEligibilityResponse>> CanRevert(string id)
+    {
+        return Ok(await _service.CanRevertAsync(id));
+    }
+
+    [HttpPost("{id}/reversal")]
+    public async Task<IActionResult> Revert(string id)
+    {
+        await _service.RevertAsync(id);
+        return NoContent();
+    }
+
     [HttpPost]
     public async Task<ActionResult<ProductionBatchDetailResponse>> Create([FromBody] CreateProductionBatchRequest request)
     {

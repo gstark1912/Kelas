@@ -102,6 +102,7 @@
       :item="selectedMovementsProduct"
       item-type="FinishedProduct"
       @close="closeMovementsModal"
+      @production-reverted="onProductionReverted"
     />
 
     <!-- Adjustment Modal -->
@@ -309,6 +310,11 @@ async function onRecipeUpdated() {
 function openMovementsModal(product) {
   selectedMovementsProduct.value = { id: product.id, name: product.name }
   showMovementsModal.value = true
+}
+
+async function onProductionReverted() {
+  showNotification('Producción anulada')
+  await fetchProducts()
 }
 
 function closeMovementsModal() {

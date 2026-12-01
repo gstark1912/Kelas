@@ -26,6 +26,7 @@
               <th>Motivo</th>
               <th>Notas</th>
               <th>Origen</th>
+              <th v-if="itemType === 'FinishedProduct'" scope="col" aria-label="Acciones"></th>
             </tr>
           </thead>
           <tbody>
@@ -46,6 +47,15 @@
               </td>
               <td class="col-notes">{{ movement.notes ?? '—' }}</td>
               <td class="col-origin">{{ formatOrigin(movement) }}</td>
+              <td v-if="itemType === 'FinishedProduct'">
+                <RevertButton
+                  v-if="canRevertProduction(movement)"
+                  :record-id="movement.referenceId"
+                  :service="productionService"
+                  :confirmation="`¿Anular la tanda completa de ${movement.quantity} unidades? Se retirarán del stock y se devolverán los insumos registrados en la tanda.`"
+                  @reverted="onProductionReverted"
+                />
+              </td>
             </tr>
           </tbody>
         </table>
@@ -59,7 +69,9 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import RevertButton from '@/components/common/RevertButton.vue'
+import productionService from '@/services/productionService'
 import AppModal from '@/components/common/AppModal.vue'
 import stockAdjustmentService from '@/services/stockAdjustmentService'
 
@@ -79,22 +91,29 @@ const props = defineProps({
   }
 })
 
-defineEmits(['close'])
+const emit = defineEmits(['close', 'production-reverted'])
 
 // State
 const movements = ref([])
 const loading = ref(false)
 const loadError = ref('')
+const revertedProductionIds = computed(() => new Set(movements.value
+  .filter(movement => movement.movementType === 'ProductionReversalOutput')
+  .map(movement => movement.referenceId)))
 
 // Movement type labels
 const movementTypeLabels = {
   PurchaseEntry: 'Compra',
+  PurchaseReversal: 'Anulación de compra',
+  ProductionReversalOutput: 'Retiro por anulación de producción',
+  ProductionReversalConsumption: 'Devolución de insumos por anulación',
   AdjustmentIncrease: 'Ajuste (Ingreso)',
   AdjustmentDecrease: 'Ajuste (Egreso)',
   ProductionConsumption: 'Consumo Producción',
   ProductionOutput: 'Ingreso Producción',
   SaleDelivery: 'Entrega Venta',
   SaleOutput: 'Salida Venta',
+  SaleReversal: 'Devolución por anulación de venta',
   InitialStock: 'Stock Inicial'
 }
 
@@ -133,6 +152,18 @@ function formatOrigin(movement) {
   }
   const label = labels[movement.referenceType] ?? movement.referenceType
   return movement.referenceId ? `${label} #${movement.referenceId.slice(-6)}` : label
+}
+
+function canRevertProduction(movement) {
+  return movement.movementType === 'ProductionOutput'
+    && ['Production', 'ProductionBatch'].includes(movement.referenceType)
+    && movement.referenceId
+    && !revertedProductionIds.value.has(movement.referenceId)
+}
+
+async function onProductionReverted() {
+  emit('production-reverted')
+  await fetchMovements()
 }
 
 async function fetchMovements() {

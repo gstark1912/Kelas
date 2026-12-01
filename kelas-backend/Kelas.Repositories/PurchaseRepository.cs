@@ -31,9 +31,25 @@ public class PurchaseRepository : IPurchaseRepository
     public async Task<List<Purchase>> GetByRawMaterialIdAsync(string rawMaterialId)
     {
         var objectId = ObjectId.Parse(rawMaterialId);
-        var filter = Builders<Purchase>.Filter.Eq(x => x.RawMaterialId, objectId);
+        var filter = Builders<Purchase>.Filter.Where(x => x.RawMaterialId == objectId && x.RevertedAt == null);
         var sort = Builders<Purchase>.Sort.Descending(x => x.Date);
         return await _collection.Find(filter).Sort(sort).ToListAsync();
+    }
+
+    public async Task<Purchase?> FindForReversalAsync(string id, object? session = null)
+    {
+        var objectId = ObjectId.Parse(id);
+        return session is IClientSessionHandle clientSession
+            ? await _collection.Find(clientSession, x => x.Id == objectId).FirstOrDefaultAsync()
+            : await _collection.Find(x => x.Id == objectId).FirstOrDefaultAsync();
+    }
+
+    public Task MarkRevertedAsync(Purchase entity, DateTime revertedAt, object session)
+    {
+        return _collection.UpdateOneAsync(
+            (IClientSessionHandle)session,
+            x => x.Id == entity.Id,
+            Builders<Purchase>.Update.Set(x => x.RevertedAt, revertedAt));
     }
 
     public async Task EnsureIndexesAsync()

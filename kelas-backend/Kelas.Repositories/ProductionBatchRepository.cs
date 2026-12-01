@@ -33,13 +33,13 @@ public class ProductionBatchRepository : IProductionBatchRepository
     public async Task<ProductionBatch?> GetByIdAsync(string id)
     {
         var objectId = ObjectId.Parse(id);
-        return await _collection.Find(x => x.Id == objectId).FirstOrDefaultAsync();
+        return await _collection.Find(x => x.Id == objectId && x.RevertedAt == null).FirstOrDefaultAsync();
     }
 
     public async Task<List<ProductionBatch>> GetAsync(string? productId = null, DateTime? dateFrom = null, DateTime? dateTo = null)
     {
         var builder = Builders<ProductionBatch>.Filter;
-        var filters = new List<FilterDefinition<ProductionBatch>>();
+        var filters = new List<FilterDefinition<ProductionBatch>> { builder.Eq(x => x.RevertedAt, null) };
 
         if (!string.IsNullOrWhiteSpace(productId))
         {
@@ -56,11 +56,27 @@ public class ProductionBatchRepository : IProductionBatchRepository
             filters.Add(builder.Lte(x => x.Date, dateTo.Value));
         }
 
-        var filter = filters.Any() ? builder.And(filters) : builder.Empty;
+        var filter = builder.And(filters);
         return await _collection
             .Find(filter)
             .Sort(Builders<ProductionBatch>.Sort.Descending(x => x.Date))
             .ToListAsync();
+    }
+
+    public async Task<ProductionBatch?> FindForReversalAsync(string id, object? session = null)
+    {
+        var objectId = ObjectId.Parse(id);
+        return session is IClientSessionHandle clientSession
+            ? await _collection.Find(clientSession, x => x.Id == objectId).FirstOrDefaultAsync()
+            : await _collection.Find(x => x.Id == objectId).FirstOrDefaultAsync();
+    }
+
+    public Task MarkRevertedAsync(ProductionBatch entity, DateTime revertedAt, object session)
+    {
+        return _collection.UpdateOneAsync(
+            (IClientSessionHandle)session,
+            x => x.Id == entity.Id,
+            Builders<ProductionBatch>.Update.Set(x => x.RevertedAt, revertedAt));
     }
 
     public async Task EnsureIndexesAsync()

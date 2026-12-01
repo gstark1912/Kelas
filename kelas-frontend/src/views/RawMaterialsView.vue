@@ -48,6 +48,7 @@
         <div class="action-buttons">
           <button class="btn btn-sm btn-primary" @click="openPurchaseModal(row)">Comprar</button>
           <button class="btn btn-sm" @click="openMovementsModal(row)">Historial</button>
+          <button class="btn btn-sm" @click="purchaseHistoryMaterial = row">Compras</button>
           <button class="btn btn-sm btn-primary" @click="openAdjustmentModal(row)">Ajustar</button>
           <button class="btn btn-sm" @click="openEditModal(row)">Editar</button>
         </div>
@@ -134,6 +135,13 @@
       @purchase-created="onPurchaseCreated"
     />
 
+    <PurchaseHistoryModal
+      v-if="purchaseHistoryMaterial"
+      :material="purchaseHistoryMaterial"
+      @close="purchaseHistoryMaterial = null"
+      @reverted="onPurchaseReverted"
+    />
+
     <!-- Adjustment Modal -->
     <AdjustmentModal
       :show="showAdjustmentModal"
@@ -167,6 +175,7 @@ import DataTable from '@/components/common/DataTable.vue'
 import AppModal from '@/components/common/AppModal.vue'
 import FormField from '@/components/common/FormField.vue'
 import rawMaterialService from '@/services/rawMaterialService'
+import PurchaseHistoryModal from '@/components/raw-materials/PurchaseHistoryModal.vue'
 import PurchaseModal from '@/components/raw-materials/PurchaseModal.vue'
 import AdjustmentModal from '@/components/raw-materials/AdjustmentModal.vue'
 import StockMovementsModal from '@/components/raw-materials/StockMovementsModal.vue'
@@ -194,6 +203,7 @@ let searchTimeout = null
 // Purchase modal state
 const showPurchaseModal = ref(false)
 const selectedRawMaterial = ref(null)
+const purchaseHistoryMaterial = ref(null)
 
 // Adjustment modal state
 const showAdjustmentModal = ref(false)
@@ -366,6 +376,11 @@ function closePurchaseModal() {
 
 async function onPurchaseCreated() {
   showNotification('✓ Compra registrada exitosamente')
+  await fetchMaterials()
+}
+
+async function onPurchaseReverted() {
+  showNotification('Compra anulada')
   await fetchMaterials()
 }
 

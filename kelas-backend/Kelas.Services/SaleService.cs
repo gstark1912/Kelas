@@ -37,6 +37,55 @@ public class SaleService : ISaleService
         _cashMovementRepository = cashMovementRepository;
     }
 
+    public async Task<RevertEligibilityResponse> CanRevertAsync(string id)
+    {
+        StockReversal.ValidateId(id);
+        var sale = await _saleRepository.FindForReversalAsync(id)
+            ?? throw new NotFoundException("Sale", id);
+        return sale.RevertedAt.HasValue
+            ? new(false, "La venta ya fue anulada.")
+            : new(true, null);
+    }
+
+    public async Task RevertAsync(string id)
+    {
+        StockReversal.ValidateId(id);
+        using var session = await _client.StartSessionAsync();
+        await session.WithTransactionAsync(async (transaction, _) =>
+        {
+            var sale = await _saleRepository.FindForReversalAsync(id, transaction)
+                ?? throw new NotFoundException("Sale", id);
+            if (sale.RevertedAt.HasValue)
+                return true;
+
+            var now = DateTime.UtcNow;
+            await _saleRepository.MarkRevertedAsync(sale, now, transaction);
+            foreach (var item in sale.Items)
+            {
+                await _stockAdjustmentService.RegisterMovementAsync(
+                    "FinishedProduct", item.ProductId, "SaleReversal", item.Quantity,
+                    now, "Sale", sale.Id, session: transaction);
+            }
+
+            await _cashMovementRepository.CreateAsync(new CashMovement
+            {
+                CashAccountId = sale.CashAccountId,
+                Type = sale.GrossIncome < 0 ? "income" : "expense",
+                Concept = "Anulación de venta",
+                Amount = Math.Abs(sale.GrossIncome),
+                Description = $"Anulación de venta {sale.Id}",
+                Date = now,
+                Origin = "automatic",
+                ReferenceType = "Sale",
+                ReferenceId = sale.Id,
+                CreatedAt = now
+            }, transaction);
+            await _cashAccountRepository.DecrementBalanceAsync(
+                sale.CashAccountId.ToString(), sale.GrossIncome, transaction);
+            return true;
+        });
+    }
+
     public async Task<SaleResponse> CreateAsync(CreateSaleRequest request)
     {
         // 1. Validation

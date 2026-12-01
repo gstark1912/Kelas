@@ -8,6 +8,7 @@ namespace Kelas.Domain.Interfaces.Services;
 public interface IStockAdjustmentService
 {
     Task<StockAdjustmentResponse> CreateAsync(CreateStockAdjustmentRequest request);
+    Task<Stock?> GetStockInSessionAsync(string itemType, string itemId, object session);
     Task<Stock?> GetStockByItemAsync(string itemType, string itemId);
     Task<List<Stock>> GetStockByItemsAsync(string itemType, IEnumerable<ObjectId> itemIds);
     Task<StockMovement> RegisterMovementAsync(

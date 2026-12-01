@@ -5,6 +5,10 @@ namespace Kelas.Domain.Entities;
 
 public class ProductionBatch
 {
+    [BsonElement("revertedAt")]
+    [BsonIgnoreIfNull]
+    public DateTime? RevertedAt { get; set; }
+
     [BsonId]
     public ObjectId Id { get; set; }
 

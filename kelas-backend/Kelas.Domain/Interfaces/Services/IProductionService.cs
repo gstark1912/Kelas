@@ -3,7 +3,7 @@ using Kelas.Domain.Models.Responses;
 
 namespace Kelas.Domain.Interfaces.Services;
 
-public interface IProductionService
+public interface IProductionService : IRevertible
 {
     Task<ProductionBatchDetailResponse> CreateAsync(CreateProductionBatchRequest request);
     Task<ProductionBatchListResultResponse> GetAsync(string? productId = null, DateTime? dateFrom = null, DateTime? dateTo = null);
