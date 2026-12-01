@@ -5,6 +5,7 @@ namespace Kelas.Domain.Interfaces.Repositories;
 
 public interface IStockRepository
 {
+    Task<Stock?> GetStockInSessionAsync(string itemType, string itemId, object session);
     Task<Stock?> GetByItemAsync(string itemType, string itemId);
     Task<List<Stock>> GetByItemsAsync(string itemType, IEnumerable<ObjectId> itemIds);
     Task<List<Stock>> GetByItemTypeAsync(string itemType);

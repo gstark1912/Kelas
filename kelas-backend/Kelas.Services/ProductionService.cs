@@ -31,6 +31,59 @@ public class ProductionService : IProductionService
         _stockAdjustmentService = stockAdjustmentService;
     }
 
+    public async Task<RevertEligibilityResponse> CanRevertAsync(string id)
+    {
+        StockReversal.ValidateId(id);
+        var batch = await _productionBatchRepository.FindForReversalAsync(id)
+            ?? throw new NotFoundException("ProductionBatch", id);
+        return await CheckReversalAsync(batch);
+    }
+
+    public async Task RevertAsync(string id)
+    {
+        StockReversal.ValidateId(id);
+        using var session = await _client.StartSessionAsync();
+        await session.WithTransactionAsync(async (transaction, _) =>
+        {
+            var batch = await _productionBatchRepository.FindForReversalAsync(id, transaction)
+                ?? throw new NotFoundException("ProductionBatch", id);
+
+            if (batch.RevertedAt.HasValue)
+                return true;
+
+            var eligibility = await CheckReversalAsync(batch, transaction);
+            if (!eligibility.CanRevert)
+                throw new BusinessException(eligibility.Reason!);
+
+            var now = DateTime.UtcNow;
+            await _productionBatchRepository.MarkRevertedAsync(batch, now, transaction);
+            await _stockAdjustmentService.RegisterMovementAsync(
+                "FinishedProduct", batch.ProductId, "ProductionReversalOutput",
+                -batch.Quantity, now, "Production", batch.Id, session: transaction);
+
+            foreach (var ingredient in batch.Ingredients)
+            {
+                await _stockAdjustmentService.RegisterMovementAsync(
+                    "RawMaterial", ingredient.RawMaterialId, "ProductionReversalConsumption",
+                    ingredient.QuantityUsed, now, "Production", batch.Id, session: transaction);
+            }
+
+            return true;
+        });
+    }
+
+    private async Task<RevertEligibilityResponse> CheckReversalAsync(ProductionBatch batch, object? session = null)
+    {
+        if (batch.RevertedAt.HasValue)
+            return new(false, "La producción ya fue anulada.");
+
+        var productId = batch.ProductId.ToString();
+        var stock = session is null
+            ? await _stockAdjustmentService.GetStockByItemAsync("FinishedProduct", productId)
+            : await _stockAdjustmentService.GetStockInSessionAsync("FinishedProduct", productId, session);
+        return StockReversal.Check(stock?.CurrentQuantity ?? 0m, batch.Quantity);
+    }
+
     public async Task<ProductionBatchDetailResponse> CreateAsync(CreateProductionBatchRequest request)
     {
         ValidateCreateRequest(request);

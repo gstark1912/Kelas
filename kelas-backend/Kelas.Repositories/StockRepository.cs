@@ -14,6 +14,13 @@ public class StockRepository : IStockRepository
         _collection = database.GetCollection<Stock>("stock");
     }
 
+    public async Task<Stock?> GetStockInSessionAsync(string itemType, string itemId, object session)
+    {
+        var objectId = ObjectId.Parse(itemId);
+        return await _collection.Find((IClientSessionHandle)session,
+            x => x.ItemType == itemType && x.ItemId == objectId).FirstOrDefaultAsync();
+    }
+
     public async Task<Stock?> GetByItemAsync(string itemType, string itemId)
     {
         var objectId = ObjectId.Parse(itemId);

@@ -89,6 +89,9 @@ const loadError = ref('')
 // Movement type labels
 const movementTypeLabels = {
   PurchaseEntry: 'Compra',
+  PurchaseReversal: 'Anulación de compra',
+  ProductionReversalOutput: 'Retiro por anulación de producción',
+  ProductionReversalConsumption: 'Devolución de insumos por anulación',
   AdjustmentIncrease: 'Ajuste (Ingreso)',
   AdjustmentDecrease: 'Ajuste (Egreso)',
   ProductionConsumption: 'Consumo Producción',

@@ -43,6 +43,103 @@ public class PurchaseService : IPurchaseService
         _cashAccountRepository = cashAccountRepository;
     }
 
+    public async Task<RevertEligibilityResponse> CanRevertAsync(string id)
+    {
+        StockReversal.ValidateId(id);
+        var purchase = await _purchaseRepository.FindForReversalAsync(id)
+            ?? throw new NotFoundException("Purchase", id);
+        return await CheckReversalAsync(purchase);
+    }
+
+    public async Task RevertAsync(string id)
+    {
+        StockReversal.ValidateId(id);
+        using var session = await _client.StartSessionAsync();
+        await session.WithTransactionAsync(async (transaction, _) =>
+        {
+            var purchase = await _purchaseRepository.FindForReversalAsync(id, transaction)
+                ?? throw new NotFoundException("Purchase", id);
+
+            if (purchase.RevertedAt.HasValue)
+                return true;
+
+            var eligibility = await CheckReversalAsync(purchase, transaction);
+            if (!eligibility.CanRevert)
+                throw new BusinessException(eligibility.Reason!);
+
+            var now = DateTime.UtcNow;
+            await _purchaseRepository.MarkRevertedAsync(purchase, now, transaction);
+            await _stockMovementRepository.CreateAsync(new StockMovement
+            {
+                ItemType = "RawMaterial",
+                ItemId = purchase.RawMaterialId,
+                MovementType = "PurchaseReversal",
+                Quantity = -purchase.Quantity,
+                Date = now,
+                ReferenceType = "Purchase",
+                ReferenceId = purchase.Id,
+                CreatedAt = now
+            }, transaction);
+            await _stockRepository.IncrementQuantityAsync(
+                "RawMaterial", purchase.RawMaterialId.ToString(), -purchase.Quantity, transaction);
+
+            await _cashMovementRepository.CreateAsync(new CashMovement
+            {
+                CashAccountId = purchase.CashAccountId,
+                Type = "income",
+                Concept = "Anulación Compra MP",
+                Amount = purchase.TotalPrice,
+                Date = now,
+                Origin = "automatic",
+                ReferenceType = "Purchase",
+                ReferenceId = purchase.Id,
+                CreatedAt = now
+            }, transaction);
+            await _cashAccountRepository.IncrementBalanceAsync(
+                purchase.CashAccountId.ToString(), purchase.TotalPrice, transaction);
+            await RevertPriceAsync(purchase, now, transaction);
+            return true;
+        });
+    }
+
+    private async Task<RevertEligibilityResponse> CheckReversalAsync(Purchase purchase, object? session = null)
+    {
+        if (purchase.RevertedAt.HasValue)
+            return new(false, "La compra ya fue anulada.");
+
+        var itemId = purchase.RawMaterialId.ToString();
+        var stock = session is null
+            ? await _stockRepository.GetByItemAsync("RawMaterial", itemId)
+            : await _stockRepository.GetStockInSessionAsync("RawMaterial", itemId, session);
+        return StockReversal.Check(stock?.CurrentQuantity ?? 0m, purchase.Quantity);
+    }
+
+    private async Task RevertPriceAsync(Purchase purchase, DateTime now, IClientSessionHandle session)
+    {
+        if (purchase.SkipPriceUpdate)
+            return;
+
+        var prices = _database.GetCollection<RawMaterialPrice>("rawMaterialPrices");
+        var activePrices = Builders<RawMaterialPrice>.Filter.Where(
+            x => x.RawMaterialId == purchase.RawMaterialId && x.RevertedAt == null);
+        // Purchases replace the current price in registration order, even when backdated.
+        var order = Builders<RawMaterialPrice>.Sort.Descending(x => x.CreatedAt).Descending(x => x.Id);
+        var latest = await prices.Find(session, activePrices).Sort(order).FirstOrDefaultAsync();
+        await prices.UpdateManyAsync(session, x => x.PurchaseId == purchase.Id,
+            Builders<RawMaterialPrice>.Update.Set(x => x.RevertedAt, now));
+
+        if (latest?.PurchaseId != purchase.Id)
+            return;
+
+        var previous = await prices.Find(session, activePrices).Sort(order).FirstOrDefaultAsync();
+        var rawMaterials = _database.GetCollection<RawMaterial>("rawMaterials");
+        await rawMaterials.UpdateOneAsync(session,
+            x => x.Id == purchase.RawMaterialId && x.LastPricePerUnit == latest.PricePerUnit,
+            Builders<RawMaterial>.Update
+                .Set(x => x.LastPricePerUnit, previous?.PricePerUnit ?? 0m)
+                .Set(x => x.UpdatedAt, now));
+    }
+
     public async Task<PurchaseResponse> CreateAsync(CreatePurchaseRequest request)
     {
         // Validate inputs
