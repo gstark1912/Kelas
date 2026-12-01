@@ -144,6 +144,14 @@
         </div>
       </div>
       <template #footer>
+        <RevertButton
+          v-if="selectedSale"
+          :key="selectedSale.id"
+          :record-id="selectedSale.id"
+          :service="saleService"
+          confirmation="¿Anular la venta completa? Se devolverán los productos al stock y se compensará el ingreso en la cuenta de caja."
+          @reverted="onSaleReverted"
+        />
         <button class="btn" @click="closeDetailModal">Cerrar</button>
       </template>
     </AppModal>
@@ -160,6 +168,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import DataTable from '@/components/common/DataTable.vue'
+import RevertButton from '@/components/common/RevertButton.vue'
 import AppModal from '@/components/common/AppModal.vue'
 import NewSaleModal from '@/components/sales/NewSaleModal.vue'
 import saleService from '@/services/saleService'
@@ -277,6 +286,12 @@ function closeCreateModal() {
 function onSaleCreated() {
   showNotification('✓ Venta registrada exitosamente')
   fetchSales()
+}
+
+async function onSaleReverted() {
+  closeDetailModal()
+  showNotification('Venta anulada')
+  await fetchSales()
 }
 
 function openDetailModal(row) {

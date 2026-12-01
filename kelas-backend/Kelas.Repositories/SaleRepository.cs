@@ -33,7 +33,7 @@ public class SaleRepository : ISaleRepository
     public async Task<List<Sale>> GetByFiltersAsync(DateTime? dateFrom, DateTime? dateTo, string? channel, string? paymentMethod)
     {
         var builder = Builders<Sale>.Filter;
-        var filters = new List<FilterDefinition<Sale>>();
+        var filters = new List<FilterDefinition<Sale>> { builder.Eq(x => x.RevertedAt, null) };
 
         if (dateFrom.HasValue)
             filters.Add(builder.Gte(x => x.Date, dateFrom.Value));
@@ -47,16 +47,32 @@ public class SaleRepository : ISaleRepository
         if (!string.IsNullOrWhiteSpace(paymentMethod))
             filters.Add(builder.Eq(x => x.PaymentMethod, paymentMethod));
 
-        var combinedFilter = filters.Any() ? builder.And(filters) : builder.Empty;
+        var combinedFilter = builder.And(filters);
 
         return await _collection.Find(combinedFilter)
             .SortByDescending(x => x.Date)
             .ToListAsync();
     }
 
+    public async Task<Sale?> FindForReversalAsync(string id, object? session = null)
+    {
+        var objectId = ObjectId.Parse(id);
+        return session is IClientSessionHandle clientSession
+            ? await _collection.Find(clientSession, x => x.Id == objectId).FirstOrDefaultAsync()
+            : await _collection.Find(x => x.Id == objectId).FirstOrDefaultAsync();
+    }
+
+    public Task MarkRevertedAsync(Sale sale, DateTime revertedAt, object session)
+    {
+        return _collection.UpdateOneAsync(
+            (IClientSessionHandle)session,
+            x => x.Id == sale.Id,
+            Builders<Sale>.Update.Set(x => x.RevertedAt, revertedAt));
+    }
+
     public async Task<Sale?> GetByIdAsync(string id)
     {
         var objectId = ObjectId.Parse(id);
-        return await _collection.Find(x => x.Id == objectId).FirstOrDefaultAsync();
+        return await _collection.Find(x => x.Id == objectId && x.RevertedAt == null).FirstOrDefaultAsync();
     }
 }

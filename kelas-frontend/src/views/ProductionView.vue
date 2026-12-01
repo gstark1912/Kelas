@@ -54,13 +54,6 @@
       <template #actions="{ row }">
         <div class="action-buttons">
           <button class="btn btn-sm" @click="openDetail(row)">Detalle</button>
-          <RevertButton
-            :key="row.id"
-            :record-id="row.id"
-            :service="productionService"
-            confirmation="¿Anular esta producción? Se retirarán las unidades producidas y se devolverán los insumos al stock."
-            @reverted="onProductionReverted"
-          />
         </div>
       </template>
     </DataTable>
@@ -88,7 +81,6 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import RevertButton from '@/components/common/RevertButton.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import ProductionFormModal from '@/components/production/ProductionFormModal.vue'
 import ProductionDetailModal from '@/components/production/ProductionDetailModal.vue'
@@ -169,11 +161,6 @@ async function onProductionCreated() {
   showNotification('✓ Producción registrada', '')
   await fetchBatches()
   await fetchProducts()
-}
-
-async function onProductionReverted() {
-  showNotification('Producción anulada', '')
-  await fetchBatches()
 }
 
 async function openDetail(row) {
