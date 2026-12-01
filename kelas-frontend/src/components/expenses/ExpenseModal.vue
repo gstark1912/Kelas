@@ -6,10 +6,12 @@
       </FormField>
 
       <FormField label="Categoría" :error="errors.category" required>
-        <select v-model="form.category" class="form-control">
-          <option value="" disabled>Seleccione una categoría</option>
-          <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
-        </select>
+        <SearchableSelect
+          v-model="form.category"
+          :options="categories.map(cat => ({ value: cat, label: cat }))"
+          label="Categoría"
+          placeholder="Seleccione una categoría"
+        />
       </FormField>
 
       <FormField label="Monto" :error="errors.amount" required>
@@ -17,12 +19,13 @@
       </FormField>
 
       <FormField label="Cuenta de Pago" :error="errors.cashAccountId" required>
-        <select v-model="form.cashAccountId" class="form-control" :disabled="loadingAccounts">
-          <option value="" disabled>Seleccione una cuenta</option>
-          <option v-for="acc in cashAccounts" :key="acc.id" :value="acc.id">
-            {{ acc.name }} (Saldo: {{ formatCurrency(acc.currentBalance) }})
-          </option>
-        </select>
+        <SearchableSelect
+          v-model="form.cashAccountId"
+          :options="cashAccounts.map(acc => ({ value: acc.id, label: `${acc.name} (Saldo: ${formatCurrency(acc.currentBalance)})` }))"
+          label="Cuenta"
+          placeholder="Seleccione una cuenta"
+          :disabled="loadingAccounts"
+        />
       </FormField>
 
       <FormField label="Descripción" :error="errors.description" required>
@@ -44,6 +47,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, reactive, onMounted } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
 import FormField from '@/components/common/FormField.vue'

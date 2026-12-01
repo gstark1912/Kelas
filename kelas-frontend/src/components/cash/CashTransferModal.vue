@@ -6,22 +6,24 @@
       <div class="form-row">
         <label class="form-group">
           <span>Cuenta origen</span>
-          <select v-model="form.originCashAccountId" class="form-control" required>
-            <option value="">Seleccionar...</option>
-            <option v-for="account in accounts" :key="account.id" :value="account.id">
-              {{ account.name }} ({{ formatCurrency(account.currentBalance) }})
-            </option>
-          </select>
+          <SearchableSelect
+            v-model="form.originCashAccountId"
+            :options="accounts.map(account => ({ value: account.id, label: `${account.name} (${formatCurrency(account.currentBalance)})` }))"
+            label="Cuenta origen"
+            placeholder="Seleccionar..."
+            required
+          />
         </label>
 
         <label class="form-group">
           <span>Cuenta destino</span>
-          <select v-model="form.destinationCashAccountId" class="form-control" required>
-            <option value="">Seleccionar...</option>
-            <option v-for="account in accounts" :key="account.id" :value="account.id" :disabled="account.id === form.originCashAccountId">
-              {{ account.name }} ({{ formatCurrency(account.currentBalance) }})
-            </option>
-          </select>
+          <SearchableSelect
+            v-model="form.destinationCashAccountId"
+            :options="accounts.map(account => ({ value: account.id, label: `${account.name} (${formatCurrency(account.currentBalance)})`, disabled: account.id === form.originCashAccountId }))"
+            label="Cuenta destino"
+            placeholder="Seleccionar..."
+            required
+          />
         </label>
       </div>
 
@@ -55,6 +57,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { reactive, ref, watch } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
 import cashMovementService from '@/services/cashMovementService'

@@ -1,27 +1,16 @@
 <template>
-  <div class="cash-account-selector">
-    <select
-      :value="modelValue"
-      :disabled="loading"
-      @change="onSelect"
-    >
-      <option v-if="loading" value="" disabled>Cargando cuentas...</option>
-      <option v-else-if="error" value="" disabled>Error al cargar cuentas</option>
-      <template v-else>
-        <option value="" disabled>Seleccionar cuenta</option>
-        <option
-          v-for="account in accounts"
-          :key="account.id"
-          :value="account.id"
-        >
-          {{ account.name }}
-        </option>
-      </template>
-    </select>
-  </div>
+  <SearchableSelect
+    :model-value="modelValue"
+    :options="accounts.map(account => ({ value: account.id, label: account.name }))"
+    :disabled="loading || error"
+    :placeholder="loading ? 'Cargando cuentas…' : error ? 'Error al cargar cuentas' : 'Seleccionar cuenta'"
+    label="Cuenta"
+    @update:model-value="emit('update:modelValue', $event)"
+  />
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, onMounted } from 'vue'
 import cashAccountService from '@/services/cashAccountService'
 
@@ -51,19 +40,5 @@ async function fetchAccounts() {
     }
 }
 
-function onSelect(event) {
-    emit('update:modelValue', event.target.value)
-}
-
 onMounted(fetchAccounts)
 </script>
-
-<style scoped>
-.cash-account-selector select {
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid var(--border-color, #ddd);
-    border-radius: 4px;
-    font-size: 0.875rem;
-}
-</style>

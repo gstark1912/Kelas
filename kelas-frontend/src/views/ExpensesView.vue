@@ -44,10 +44,12 @@
       </div>
       <div class="filter-group">
         <label>Categoría:</label>
-        <select v-model="filters.category" class="form-control" @change="loadData">
-          <option value="">Todas</option>
-          <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
-        </select>
+        <SearchableSelect
+          v-model="filters.category"
+          :options="[{ value: '', label: 'Todas' }, ...categories.map(cat => ({ value: cat, label: cat }))]"
+          label="Categoría"
+          @change="loadData"
+        />
       </div>
       <div class="filter-actions">
         <button class="btn btn-secondary" @click="clearFilters">Limpiar</button>
@@ -98,6 +100,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
 import { Pie } from 'vue-chartjs'

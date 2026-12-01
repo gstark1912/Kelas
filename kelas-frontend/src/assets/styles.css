@@ -142,7 +142,6 @@ input[type="number"],
 input[type="date"],
 input[type="email"],
 input[type="password"],
-select,
 textarea {
     width: 100%;
     padding: 8px 12px;
@@ -155,7 +154,7 @@ textarea {
     transition: border-color 0.15s;
 }
 
-input:focus, select:focus, textarea:focus {
+input:focus, textarea:focus {
     outline: none;
     border-color: var(--color-primary, #5b5bd6);
 }
@@ -163,9 +162,12 @@ input:focus, select:focus, textarea:focus {
 /* Specific override for inputs inside a filters bar so they don't stretch to 100% */
 .filters-bar input[type="text"],
 .filters-bar input[type="number"],
-.filters-bar input[type="date"],
-.filters-bar select {
+.filters-bar input[type="date"] {
     width: auto;
+}
+
+.filters-bar .searchable-select {
+    width: min(100%, 220px);
 }
 
 textarea {

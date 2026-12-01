@@ -33,27 +33,36 @@
     <div class="filters-container">
       <label class="filter-group">
         <span>Cuenta</span>
-        <select v-model="filters.cashAccountId" class="form-control" @change="loadMovements">
-          <option value="">Todas</option>
-          <option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.name }}</option>
-        </select>
+        <SearchableSelect
+          v-model="filters.cashAccountId"
+          :options="[{ value: '', label: 'Todas' }, ...accounts.map(account => ({ value: account.id, label: account.name }))]"
+          label="Cuenta"
+          @change="loadMovements"
+        />
       </label>
 
       <label class="filter-group">
         <span>Tipo</span>
-        <select v-model="filters.type" class="form-control" @change="loadMovements">
-          <option value="">Ingresos y egresos</option>
-          <option value="Ingreso">Ingreso</option>
-          <option value="Egreso">Egreso</option>
-        </select>
+        <SearchableSelect
+          v-model="filters.type"
+          :options="[
+            { value: '', label: 'Ingresos y egresos' },
+            { value: 'Ingreso', label: 'Ingreso' },
+            { value: 'Egreso', label: 'Egreso' }
+          ]"
+          label="Tipo"
+          @change="loadMovements"
+        />
       </label>
 
       <label class="filter-group">
         <span>Concepto</span>
-        <select v-model="filters.concept" class="form-control" @change="loadMovements">
-          <option value="">Todos</option>
-          <option v-for="concept in concepts" :key="concept" :value="concept">{{ concept }}</option>
-        </select>
+        <SearchableSelect
+          v-model="filters.concept"
+          :options="[{ value: '', label: 'Todos' }, ...concepts.map(concept => ({ value: concept, label: concept }))]"
+          label="Concepto"
+          @change="loadMovements"
+        />
       </label>
 
       <label class="filter-group">
@@ -115,6 +124,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import DataTable from '@/components/common/DataTable.vue'
 import KpiCard from '@/components/common/KpiCard.vue'

@@ -35,12 +35,13 @@
         </p>
 
         <FormField label="Motivo" :error="formErrors.reason" :required="true">
-          <select v-model="form.reason" :disabled="submitting">
-            <option value="" disabled>Seleccionar motivo...</option>
-            <option v-for="reason in validReasons" :key="reason" :value="reason">
-              {{ reason }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-model="form.reason"
+            :options="validReasons.map(reason => ({ value: reason, label: reason }))"
+            label="Motivo"
+            placeholder="Seleccionar motivo..."
+            :disabled="submitting"
+          />
         </FormField>
 
         <FormField label="Fecha" :error="formErrors.date" :required="true">
@@ -81,6 +82,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, computed, watch } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
 import FormField from '@/components/common/FormField.vue'

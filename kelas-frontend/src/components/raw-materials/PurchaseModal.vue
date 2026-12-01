@@ -57,16 +57,13 @@
       </div>
 
       <FormField label="Cuenta de Pago" :error="formErrors.cashAccountId" :required="true">
-        <select v-model="form.cashAccountId" :disabled="submitting">
-          <option value="" disabled>Seleccionar...</option>
-          <option
-            v-for="account in activeCashAccounts"
-            :key="account.id"
-            :value="account.id"
-          >
-            {{ account.name }}
-          </option>
-        </select>
+        <SearchableSelect
+          v-model="form.cashAccountId"
+          :options="activeCashAccounts.map(account => ({ value: account.id, label: account.name }))"
+          label="Cuenta"
+          placeholder="Seleccionar..."
+          :disabled="submitting"
+        />
       </FormField>
 
       <FormField label="Notas">
@@ -109,6 +106,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
 import FormField from '@/components/common/FormField.vue'

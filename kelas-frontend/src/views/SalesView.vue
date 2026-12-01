@@ -9,14 +9,18 @@
 
     <!-- Filters -->
     <div class="filters-bar">
-      <select v-model="channelFilter" @change="fetchSales">
-        <option value="">Todos los canales</option>
-        <option v-for="c in channels" :key="c" :value="c">{{ c }}</option>
-      </select>
-      <select v-model="paymentMethodFilter" @change="fetchSales">
-        <option value="">Todos los medios de pago</option>
-        <option v-for="m in paymentMethods" :key="m" :value="m">{{ m }}</option>
-      </select>
+      <SearchableSelect
+        v-model="channelFilter"
+        :options="[{ value: '', label: 'Todos los canales' }, ...channels.map(c => ({ value: c, label: c }))]"
+        label="Canal"
+        @change="fetchSales"
+      />
+      <SearchableSelect
+        v-model="paymentMethodFilter"
+        :options="[{ value: '', label: 'Todos los medios de pago' }, ...paymentMethods.map(m => ({ value: m, label: m }))]"
+        label="Medio de pago"
+        @change="fetchSales"
+      />
       <input v-model="dateFromFilter" type="date" @change="fetchSales" />
       <span class="text-muted">a</span>
       <input v-model="dateToFilter" type="date" @change="fetchSales" />
@@ -166,6 +170,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, computed, onMounted } from 'vue'
 import DataTable from '@/components/common/DataTable.vue'
 import RevertButton from '@/components/common/RevertButton.vue'

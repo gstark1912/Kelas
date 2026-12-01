@@ -19,12 +19,12 @@
     </div>
 
     <div class="filters-bar">
-      <select v-model="filters.productId" @change="fetchBatches">
-        <option value="">Todos los productos</option>
-        <option v-for="product in products" :key="product.id" :value="product.id">
-          {{ product.name }}
-        </option>
-      </select>
+      <SearchableSelect
+        v-model="filters.productId"
+        :options="[{ value: '', label: 'Todos los productos' }, ...products.map(product => ({ value: product.id, label: product.name }))]"
+        label="Producto"
+        @change="fetchBatches"
+      />
       <input v-model="filters.dateFrom" type="date" @change="fetchBatches" />
       <input v-model="filters.dateTo" type="date" @change="fetchBatches" />
       <button class="btn btn-sm" :disabled="!hasFilters" @click="clearFilters">
@@ -80,6 +80,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { computed, onMounted, ref } from 'vue'
 import DataTable from '@/components/common/DataTable.vue'
 import ProductionFormModal from '@/components/production/ProductionFormModal.vue'
@@ -221,6 +222,14 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.filters-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
 .production-view {
   font-family: var(--font, -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif);
 }
@@ -266,11 +275,6 @@ onMounted(async () => {
   font-size: 1.3rem;
   font-weight: 700;
   color: var(--color-text, #1a1a1a);
-}
-
-/* Filters bar specific min-width */
-.filters-bar select {
-  min-width: 220px;
 }
 
 .action-buttons {

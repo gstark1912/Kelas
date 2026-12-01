@@ -58,16 +58,13 @@
       <!-- Add ingredient form -->
       <div class="add-ingredient-form">
         <div class="add-ingredient-row">
-          <select v-model="newIngredient.rawMaterialId" :disabled="submitting || !availableRawMaterials.length">
-            <option value="">Seleccionar materia prima...</option>
-            <option
-              v-for="rm in availableRawMaterials"
-              :key="rm.id"
-              :value="rm.id"
-            >
-              {{ rm.name }} ({{ rm.unit }})
-            </option>
-          </select>
+          <SearchableSelect
+            v-model="newIngredient.rawMaterialId"
+            :options="availableRawMaterials.map(rm => ({ value: rm.id, label: `${rm.name} (${rm.unit})` }))"
+            label="Materia prima"
+            placeholder="Seleccionar materia prima..."
+            :disabled="submitting || !availableRawMaterials.length"
+          />
           <input
             v-model.number="newIngredient.quantity"
             type="number"
@@ -112,6 +109,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, computed, watch } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
 import productService from '@/services/productService'
@@ -367,14 +365,8 @@ function formatCurrency(value) {
   align-items: center;
 }
 
-.add-ingredient-row select {
+.add-ingredient-row .searchable-select {
   flex: 1;
-  padding: 6px 10px;
-  border: 1px solid var(--color-border, #e5e5e7);
-  border-radius: var(--radius, 6px);
-  font-size: 0.85rem;
-  font-family: var(--font, inherit);
-  background: var(--color-bg, #ffffff);
 }
 
 .add-ingredient-row input {
@@ -386,7 +378,6 @@ function formatCurrency(value) {
   font-family: var(--font, inherit);
 }
 
-.add-ingredient-row select:focus,
 .add-ingredient-row input:focus {
   outline: none;
   border-color: var(--color-primary, #5b5bd6);

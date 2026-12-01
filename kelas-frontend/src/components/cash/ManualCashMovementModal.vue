@@ -6,20 +6,23 @@
       <div class="form-row">
         <label class="form-group">
           <span>Tipo</span>
-          <select v-model="form.type" class="form-control" required>
-            <option value="Ingreso">Ingreso</option>
-            <option value="Egreso">Egreso</option>
-          </select>
+          <SearchableSelect
+            v-model="form.type"
+            :options="[{ value: 'Ingreso', label: 'Ingreso' }, { value: 'Egreso', label: 'Egreso' }]"
+            label="Tipo"
+            required
+          />
         </label>
 
         <label class="form-group">
           <span>Cuenta</span>
-          <select v-model="form.cashAccountId" class="form-control" required>
-            <option value="">Seleccionar...</option>
-            <option v-for="account in accounts" :key="account.id" :value="account.id">
-              {{ account.name }} ({{ formatCurrency(account.currentBalance) }})
-            </option>
-          </select>
+          <SearchableSelect
+            v-model="form.cashAccountId"
+            :options="accounts.map(account => ({ value: account.id, label: `${account.name} (${formatCurrency(account.currentBalance)})` }))"
+            label="Cuenta"
+            placeholder="Seleccionar..."
+            required
+          />
         </label>
       </div>
 
@@ -37,10 +40,13 @@
 
       <label class="form-group">
         <span>Concepto</span>
-        <select v-model="form.concept" class="form-control" required>
-          <option value="">Seleccionar...</option>
-          <option v-for="concept in concepts" :key="concept" :value="concept">{{ concept }}</option>
-        </select>
+        <SearchableSelect
+          v-model="form.concept"
+          :options="concepts.map(concept => ({ value: concept, label: concept }))"
+          label="Concepto"
+          placeholder="Seleccionar..."
+          required
+        />
       </label>
 
       <label class="form-group">
@@ -59,6 +65,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { reactive, ref, watch } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
 import cashMovementService from '@/services/cashMovementService'

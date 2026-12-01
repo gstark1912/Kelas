@@ -2,12 +2,13 @@
   <AppModal :show="show" title="Nueva Producción" @close="handleClose">
     <form @submit.prevent="handleSubmit">
       <FormField label="Producto" :error="formErrors.productId" :required="true">
-        <select v-model="form.productId" :disabled="submitting || confirmingInsufficientStock">
-          <option value="" disabled>Seleccionar...</option>
-          <option v-for="product in products" :key="product.id" :value="product.id">
-            {{ product.name }}
-          </option>
-        </select>
+        <SearchableSelect
+          v-model="form.productId"
+          :options="products.map(product => ({ value: product.id, label: product.name }))"
+          label="Producto"
+          placeholder="Seleccionar..."
+          :disabled="submitting || confirmingInsufficientStock"
+        />
       </FormField>
 
       <div class="form-row">
@@ -88,6 +89,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { computed, ref, watch } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
 import FormField from '@/components/common/FormField.vue'

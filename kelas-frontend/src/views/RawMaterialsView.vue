@@ -16,12 +16,12 @@
         style="width: 240px"
         @input="onSearchInput"
       />
-      <select v-model="unitFilter" @change="fetchMaterials">
-        <option value="">Todas las unidades</option>
-        <option v-for="unit in validUnits" :key="unit" :value="unit">
-          {{ unit }}
-        </option>
-      </select>
+      <SearchableSelect
+        v-model="unitFilter"
+        :options="[{ value: '', label: 'Todas las unidades' }, ...validUnits.map(unit => ({ value: unit, label: unit }))]"
+        label="Unidad"
+        @change="fetchMaterials"
+      />
     </div>
 
     <!-- Table -->
@@ -73,12 +73,13 @@
 
         <div class="form-row">
           <FormField label="Unidad de Medida" :error="formErrors.unidad" :required="true">
-            <select v-model="form.unidad" :disabled="submitting">
-              <option value="" disabled>Seleccionar...</option>
-              <option v-for="unit in validUnits" :key="unit" :value="unit">
-                {{ unit }}
-              </option>
-            </select>
+            <SearchableSelect
+              v-model="form.unidad"
+              :options="validUnits.map(unit => ({ value: unit, label: unit }))"
+              label="Unidad de medida"
+              placeholder="Seleccionar..."
+              :disabled="submitting"
+            />
           </FormField>
 
           <FormField label="Alerta Mínimo de Stock" :error="formErrors.minStock" :required="true">
@@ -170,6 +171,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, computed, onMounted } from 'vue'
 import DataTable from '@/components/common/DataTable.vue'
 import AppModal from '@/components/common/AppModal.vue'

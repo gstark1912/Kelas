@@ -11,16 +11,22 @@
           <input v-model="form.date" type="date" :disabled="submitting" />
         </FormField>
         <FormField label="Canal" :required="true">
-          <select v-model="form.channel" :disabled="submitting">
-            <option value="">Seleccionar...</option>
-            <option v-for="c in channels" :key="c" :value="c">{{ c }}</option>
-          </select>
+          <SearchableSelect
+            v-model="form.channel"
+            :options="channels.map(c => ({ value: c, label: c }))"
+            label="Canal"
+            placeholder="Seleccionar..."
+            :disabled="submitting"
+          />
         </FormField>
         <FormField label="Medio de Pago" :required="true">
-          <select v-model="form.paymentMethod" :disabled="submitting">
-            <option value="">Seleccionar...</option>
-            <option v-for="m in paymentMethods" :key="m" :value="m">{{ m }}</option>
-          </select>
+          <SearchableSelect
+            v-model="form.paymentMethod"
+            :options="paymentMethods.map(m => ({ value: m, label: m }))"
+            label="Medio de pago"
+            placeholder="Seleccionar..."
+            :disabled="submitting"
+          />
         </FormField>
       </div>
 
@@ -40,16 +46,14 @@
           <tbody>
             <tr v-for="(item, index) in form.items" :key="index">
               <td>
-                <select 
-                  v-model="item.productId" 
+                <SearchableSelect
+                  v-model="item.productId"
+                  :options="products.map(p => ({ value: p.id, label: `${p.name} (Stock: ${p.currentStock})` }))"
+                  label="Producto"
+                  placeholder="Seleccionar producto..."
                   @change="onProductChange(index)"
                   :disabled="submitting"
-                >
-                  <option value="" disabled>Seleccionar producto...</option>
-                  <option v-for="p in products" :key="p.id" :value="p.id">
-                    {{ p.name }} (Stock: {{ p.currentStock }})
-                  </option>
-                </select>
+                />
               </td>
               <td class="num">
                 <input
@@ -151,6 +155,7 @@
 </template>
 
 <script setup>
+import SearchableSelect from '@/components/common/SearchableSelect.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import AppModal from '@/components/common/AppModal.vue'
 import FormField from '@/components/common/FormField.vue'
@@ -394,15 +399,6 @@ watch(() => props.show, (newVal) => {
   border-bottom: 1px solid var(--color-border);
 }
 
-.items-table select {
-  width: 100%;
-  padding: 5px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: #fff;
-  font-family: inherit;
-}
-
 .input-qty {
   width: 60px;
   padding: 5px 8px;
@@ -468,8 +464,7 @@ textarea {
 
 input[type="text"],
 input[type="number"],
-input[type="date"],
-select {
+input[type="date"] {
   width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--color-border);
@@ -479,7 +474,7 @@ select {
   background: #fff;
 }
 
-input:focus, select:focus, textarea:focus {
+input:focus, textarea:focus {
   outline: none;
   border-color: var(--color-primary);
 }
