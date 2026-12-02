@@ -48,10 +48,17 @@ public class SaleServiceTests
             _stock.Object, _accounts.Object, _cash.Object);
     }
 
-    [Fact]
-    public async Task RegistersGrossIncomeAndCommissionInTheSameTransaction()
+    [Theory]
+    [InlineData("Mercado Pago", "Mercado Pago")]
+    [InlineData("Efectivo", "Efectivo")]
+    [InlineData("Transferencia", "Banco")]
+    public async Task RegistersGrossIncomeAndChannelCostInTheSameTransaction(string paymentMethod, string accountName)
     {
-        var sale = await _service.CreateAsync(Request(20m));
+        _accounts.Setup(x => x.GetByIdAsync(_accountId.ToString()))
+            .ReturnsAsync(new CashAccount { Id = _accountId, Name = accountName });
+        var request = Request(20m);
+        request.PaymentMethod = paymentMethod;
+        var sale = await _service.CreateAsync(request);
 
         Assert.Equal(56400m, sale.GrossIncome);
         Assert.Equal(10000m, sale.ChannelCostAmount);
@@ -81,10 +88,15 @@ public class SaleServiceTests
         _accounts.Verify(x => x.IncrementBalanceAsync(It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<object>()), Times.Never);
     }
 
-    [Fact]
-    public async Task RejectsInvalidCommissionBeforeOpeningTransaction()
+    [Theory]
+    [InlineData("Mercado Pago")]
+    [InlineData("Efectivo")]
+    [InlineData("Transferencia")]
+    public async Task RejectsInvalidRateBeforeOpeningTransaction(string paymentMethod)
     {
-        await Assert.ThrowsAsync<BusinessException>(() => _service.CreateAsync(Request(100m)));
+        var request = Request(100m);
+        request.PaymentMethod = paymentMethod;
+        await Assert.ThrowsAsync<BusinessException>(() => _service.CreateAsync(request));
         _client.Verify(x => x.StartSessionAsync(It.IsAny<ClientSessionOptions>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 

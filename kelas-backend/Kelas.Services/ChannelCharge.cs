@@ -2,12 +2,12 @@ using Kelas.Domain.Exceptions;
 
 namespace Kelas.Services;
 
-public static class MercadoPagoCharge
+public static class ChannelCharge
 {
     public static void ValidateRate(decimal rate)
     {
         if (rate < 0 || rate >= 100)
-            throw new BusinessException("La comisión de Mercado Pago debe ser mayor o igual a 0% y menor a 100%.");
+            throw new BusinessException("El costo de canal debe ser mayor o igual a 0% y menor a 100%.");
     }
 
     public static (decimal GrossIncome, decimal Commission, decimal NetCollected) Calculate(

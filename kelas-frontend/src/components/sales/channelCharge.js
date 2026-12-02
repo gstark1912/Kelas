@@ -3,12 +3,12 @@ function roundToInteger(amount) {
   return Math.sign(amount) * Math.round(magnitude + magnitude * Number.EPSILON)
 }
 
-export function isValidMercadoPagoRate(value) {
+export function isValidChannelRate(value) {
   const rate = Number(value)
   return Number.isFinite(rate) && rate >= 0 && rate < 100
 }
 
-export function calculateMercadoPago(discountedSubtotal, shipping, rate) {
+export function calculateChannelCharge(discountedSubtotal, shipping, rate) {
   const netProductCents = roundToInteger(discountedSubtotal * 100)
   // Keep the decimal percentage exact when subtracting a rate close to 100.
   const [coefficient, exponent = '0'] = String(rate).split('e')

@@ -135,8 +135,8 @@
             <span>{{ selectedSale.netCollectedAmount != null ? 'Total cobrado' : 'Ingreso Bruto' }}:</span> <span>{{ formatCurrency(selectedSale.grossIncome) }}</span>
           </div>
           <template v-if="selectedSale.netCollectedAmount != null">
-            <div class="flex justify-between text-muted mt-4"><span>Comisión de Mercado Pago ({{ selectedSale.channelCostPercent }}%):</span> <span>{{ formatCurrency(selectedSale.channelCostAmount) }}</span></div>
-            <div class="flex justify-between mt-4"><span>Neto acreditado:</span> <strong>{{ formatCurrency(selectedSale.netCollectedAmount) }}</strong></div>
+            <div class="flex justify-between text-muted mt-4"><span>Costo de canal ({{ selectedSale.channelCostPercent }}%):</span> <span>{{ formatCurrency(selectedSale.channelCostAmount) }}</span></div>
+            <div class="flex justify-between mt-4"><span>Neto del cobro:</span> <strong>{{ formatCurrency(selectedSale.netCollectedAmount) }}</strong></div>
           </template>
           <div class="flex justify-between text-muted mt-4"><span>COGS:</span> <span>{{ formatCurrency(selectedSale.totalCOGS) }}</span></div>
           <div class="flex justify-between mt-4"><span>Ganancia Bruta:</span> <span>{{ formatCurrency(selectedSale.grossProfit) }}</span></div>
