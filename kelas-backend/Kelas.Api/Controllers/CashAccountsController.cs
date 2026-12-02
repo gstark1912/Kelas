@@ -1,3 +1,4 @@
+using Kelas.Api.Middleware;
 using Kelas.Domain.Interfaces.Services;
 using Kelas.Domain.Models.Requests;
 using Kelas.Domain.Models.Responses;
@@ -19,6 +20,7 @@ public class CashAccountsController : ControllerBase
     }
 
     [HttpGet]
+    [IntegrationRead]
     public async Task<ActionResult<List<CashAccountResponse>>> GetAll()
     {
         var result = await _service.GetAllAsync();
@@ -26,6 +28,7 @@ public class CashAccountsController : ControllerBase
     }
 
     [HttpGet("summary")]
+    [IntegrationRead]
     public async Task<ActionResult<CashAccountSummaryResponse>> GetSummary()
     {
         var result = await _service.GetSummaryAsync();
@@ -33,6 +36,7 @@ public class CashAccountsController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [IntegrationRead]
     public async Task<ActionResult<CashAccountResponse>> GetById(string id)
     {
         var result = await _service.GetByIdAsync(id);

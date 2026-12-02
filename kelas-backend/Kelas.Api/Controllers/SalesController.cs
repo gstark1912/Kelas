@@ -1,3 +1,4 @@
+using Kelas.Api.Middleware;
 using Kelas.Domain.Interfaces.Services;
 using Kelas.Domain.Models.Requests;
 using Kelas.Domain.Models.Responses;
@@ -19,6 +20,7 @@ public class SalesController : ControllerBase
     }
 
     [HttpGet]
+    [IntegrationRead]
     public async Task<ActionResult<List<SaleResponse>>> GetAll(
         [FromQuery] DateTime? dateFrom,
         [FromQuery] DateTime? dateTo,
@@ -30,6 +32,7 @@ public class SalesController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [IntegrationRead]
     public async Task<ActionResult<SaleResponse>> GetById(string id)
     {
         var result = await _service.GetByIdAsync(id);

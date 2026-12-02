@@ -1,3 +1,4 @@
+using Kelas.Api.Middleware;
 using Kelas.Domain.Interfaces.Services;
 using Kelas.Domain.Models.Requests;
 using Kelas.Domain.Models.Responses;
@@ -19,6 +20,7 @@ public class RawMaterialsController : ControllerBase
     }
 
     [HttpGet]
+    [IntegrationRead]
     public async Task<ActionResult<List<RawMaterialListResponse>>> GetAll(
         [FromQuery] string? search, [FromQuery] string? unit)
     {
@@ -27,6 +29,7 @@ public class RawMaterialsController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [IntegrationRead]
     public async Task<ActionResult<RawMaterialDetailResponse>> GetById(string id)
     {
         var result = await _service.GetByIdAsync(id);

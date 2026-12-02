@@ -58,8 +58,10 @@ var app = builder.Build();
 
 // 5. Middleware pipeline
 app.UseMiddleware<ErrorHandlingMiddleware>();
+app.UseRouting();
 app.UseCors();
 app.UseAuthentication();
+app.UseMiddleware<KelasIntegrationMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 

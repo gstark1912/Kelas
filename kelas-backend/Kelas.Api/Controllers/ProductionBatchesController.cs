@@ -1,3 +1,4 @@
+using Kelas.Api.Middleware;
 using Kelas.Domain.Interfaces.Services;
 using Kelas.Domain.Models.Requests;
 using Kelas.Domain.Models.Responses;
@@ -39,6 +40,7 @@ public class ProductionBatchesController : ControllerBase
     }
 
     [HttpGet]
+    [IntegrationRead]
     public async Task<ActionResult<ProductionBatchListResultResponse>> Get(
         [FromQuery] string? productId,
         [FromQuery] DateTime? dateFrom,
@@ -49,6 +51,7 @@ public class ProductionBatchesController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [IntegrationRead]
     public async Task<ActionResult<ProductionBatchDetailResponse>> GetById(string id)
     {
         var result = await _service.GetByIdAsync(id);
