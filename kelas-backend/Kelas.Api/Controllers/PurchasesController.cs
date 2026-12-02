@@ -1,3 +1,4 @@
+using Kelas.Api.Middleware;
 using Kelas.Domain.Exceptions;
 using Kelas.Domain.Interfaces.Services;
 using Kelas.Domain.Models.Requests;
@@ -41,6 +42,7 @@ public class PurchasesController : ControllerBase
     }
 
     [HttpGet]
+    [IntegrationRead]
     public async Task<ActionResult<List<PurchaseResponse>>> GetByRawMaterial(
         [FromQuery] string? rawMaterialId)
     {

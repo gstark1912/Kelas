@@ -1,3 +1,4 @@
+using Kelas.Api.Middleware;
 using Kelas.Domain.Interfaces.Services;
 using Kelas.Domain.Models.Responses;
 using Microsoft.AspNetCore.Authorization;
@@ -18,6 +19,7 @@ public class StockMovementsController : ControllerBase
     }
 
     [HttpGet]
+    [IntegrationRead]
     public async Task<ActionResult<List<StockMovementResponse>>> GetByItemAsync(
         [FromQuery] string itemType,
         [FromQuery] string itemId)

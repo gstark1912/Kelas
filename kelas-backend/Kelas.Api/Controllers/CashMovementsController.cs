@@ -1,3 +1,4 @@
+using Kelas.Api.Middleware;
 using Kelas.Domain.Interfaces.Services;
 using Kelas.Domain.Models.Requests;
 using Kelas.Domain.Models.Responses;
@@ -19,6 +20,7 @@ public class CashMovementsController : ControllerBase
     }
 
     [HttpGet]
+    [IntegrationRead]
     public async Task<ActionResult<CashMovementListResponse>> Get([FromQuery] CashMovementFilterRequest filter)
     {
         var result = await _service.GetByFiltersAsync(filter);

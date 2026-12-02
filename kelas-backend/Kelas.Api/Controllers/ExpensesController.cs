@@ -1,3 +1,4 @@
+using Kelas.Api.Middleware;
 using Kelas.Domain.Interfaces.Services;
 using Kelas.Domain.Models.Requests;
 using Kelas.Domain.Models.Responses;
@@ -19,6 +20,7 @@ public class ExpensesController : ControllerBase
     }
 
     [HttpGet]
+    [IntegrationRead]
     public async Task<ActionResult<ExpenseListResponse>> Get([FromQuery] ExpenseFilterRequest filter)
     {
         var result = await _service.GetByFiltersAsync(filter);
@@ -26,6 +28,7 @@ public class ExpensesController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [IntegrationRead]
     public async Task<ActionResult<ExpenseResponse>> GetById(string id)
     {
         var result = await _service.GetByIdAsync(id);
@@ -33,6 +36,7 @@ public class ExpensesController : ControllerBase
     }
 
     [HttpGet("by-category")]
+    [IntegrationRead]
     public async Task<ActionResult<List<CategoryTotalResponse>>> GetByCategory([FromQuery] DateTime from, [FromQuery] DateTime to)
     {
         if (from == default || to == default)
