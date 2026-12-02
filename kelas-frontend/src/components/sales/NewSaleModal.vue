@@ -95,10 +95,12 @@
         <FormField label="Costo Impositivo (%)">
           <input v-model.number="form.taxCostPercent" type="number" min="0" max="100" :disabled="submitting" />
         </FormField>
-        <FormField label="Costo Canal (%)">
-          <input v-model.number="form.channelCostPercent" type="number" min="0" max="100" :disabled="submitting" />
+        <FormField :label="isMercadoPago ? 'Comisión de Mercado Pago (%)' : 'Costo Canal (%)'">
+          <input v-model.number="form.channelCostPercent" type="number" min="0" max="100" step="any"
+            :aria-invalid="!isChannelRateValid" :disabled="submitting" />
         </FormField>
       </div>
+      <p v-if="!isChannelRateValid" class="error-message">La comisión de Mercado Pago debe ser mayor o igual a 0% y menor a 100%.</p>
 
       <div class="form-row">
         <FormField label="Envío ($)">
@@ -125,7 +127,13 @@
           <span>Envío:</span> <span>{{ formatCurrency(form.shippingCost) }}</span>
         </div>
         <div class="flex justify-between border-top mt-8 pt-8">
-          <span class="fw-600">Ingreso Bruto:</span> <strong style="font-size: 1.05rem">{{ formatCurrency(calculations.grossIncome) }}</strong>
+          <span class="fw-600">{{ isMercadoPago ? 'Total a cobrar' : 'Ingreso Bruto' }}:</span> <strong style="font-size: 1.05rem">{{ formatCurrency(calculations.grossIncome) }}</strong>
+        </div>
+        <div v-if="isMercadoPago" class="flex justify-between text-muted mt-4">
+          <span>Comisión estimada ({{ Number(form.channelCostPercent) }}%):</span> <span>{{ formatCurrency(calculations.channelCostAmount) }}</span>
+        </div>
+        <div v-if="isMercadoPago" class="flex justify-between mt-4">
+          <span>Neto a acreditar:</span> <strong>{{ formatCurrency(calculations.netCollectedAmount) }}</strong>
         </div>
         <div class="flex justify-between text-muted mt-4">
           <span>COGS estimado:</span> <span>{{ formatCurrency(calculations.totalCOGS) }}</span>
@@ -133,11 +141,11 @@
         <div class="flex justify-between text-muted mt-4">
           <span>Costo impositivo ({{ form.taxCostPercent }}%):</span> <span>{{ formatCurrency(calculations.taxCostAmount) }}</span>
         </div>
-        <div class="flex justify-between text-muted mt-4">
+        <div v-if="!isMercadoPago" class="flex justify-between text-muted mt-4">
           <span>Costo canal ({{ form.channelCostPercent }}%):</span> <span>{{ formatCurrency(calculations.channelCostAmount) }}</span>
         </div>
         <div class="flex justify-between text-positive mt-4">
-          <span class="fw-600">Ganancia neta estimada:</span> <strong>+{{ formatCurrency(calculations.netProfit) }}</strong>
+          <span class="fw-600">Ganancia neta estimada:</span> <strong>{{ formatCurrency(calculations.netProfit) }}</strong>
         </div>
       </div>
 
@@ -163,6 +171,7 @@ import productService from '@/services/productService'
 import cashAccountService from '@/services/cashAccountService'
 import saleService from '@/services/saleService'
 import { toDateInputValue, toUtcDateStart } from '@/utils/format'
+import { calculateMercadoPago, isValidMercadoPagoRate } from './mercadoPago.js'
 
 const props = defineProps({
   show: Boolean
@@ -196,6 +205,12 @@ const initialForm = {
 }
 
 const form = ref({ ...initialForm })
+const isMercadoPago = computed(() => form.value.paymentMethod === 'Mercado Pago')
+const isChannelRateValid = computed(() => !isMercadoPago.value || isValidMercadoPagoRate(form.value.channelCostPercent))
+
+watch(isMercadoPago, () => {
+  form.value.channelCostPercent = 0
+}, { flush: 'sync' })
 
 // Methods
 function formatCurrency(amount) {
@@ -249,17 +264,22 @@ function handleClose() {
 
 // Calculations
 const calculations = computed(() => {
-  if (!form.value || !form.value.items) return null
+  if (!isChannelRateValid.value) return null
 
   const subtotal = form.value.items.reduce((acc, i) => acc + (i.quantity * i.unitPrice), 0)
   const totalCOGS = form.value.items.reduce((acc, i) => acc + (i.quantity * i.unitCost), 0)
   
   const discountAmount = subtotal * (form.value.discountPercent / 100)
   const taxCostAmount = subtotal * (form.value.taxCostPercent / 100)
-  const channelCostAmount = subtotal * (form.value.channelCostPercent / 100)
-  
   const shippingCost = Number(form.value.shippingCost)
-  const grossIncome = (subtotal - discountAmount) + shippingCost
+  const discountedSubtotal = subtotal - discountAmount
+  const charge = isMercadoPago.value
+    ? calculateMercadoPago(discountedSubtotal, shippingCost, Number(form.value.channelCostPercent))
+    : {
+        grossIncome: discountedSubtotal + shippingCost,
+        channelCostAmount: subtotal * (form.value.channelCostPercent / 100)
+      }
+  const { grossIncome, channelCostAmount } = charge
   const grossProfit = grossIncome - totalCOGS - shippingCost
   const netProfit = grossProfit - taxCostAmount - channelCostAmount
   
@@ -268,8 +288,7 @@ const calculations = computed(() => {
     totalCOGS,
     discountAmount,
     taxCostAmount,
-    channelCostAmount,
-    grossIncome,
+    ...charge,
     grossProfit,
     netProfit
   }
@@ -280,6 +299,7 @@ const isFormValid = computed(() => {
   return (
     form.value.channel &&
     form.value.paymentMethod &&
+    isChannelRateValid.value &&
     form.value.items &&
     form.value.items.length > 0 &&
     form.value.items.every(i => i.productId && i.quantity > 0)
@@ -293,14 +313,15 @@ async function handleSubmit() {
   errorMessage.value = ''
 
   let cashAccountId = ''
-  const matchedAccount = cashAccounts.value.find(a => 
-    a.name.toLowerCase().includes(form.value.paymentMethod.toLowerCase()) ||
-    (form.value.paymentMethod === 'Mercado Pago' && a.name.toLowerCase().includes('mercado'))
+  const matchedAccount = cashAccounts.value.find(a =>
+    isMercadoPago.value
+      ? a.name.toLowerCase() === 'mercado pago'
+      : a.name.toLowerCase().includes(form.value.paymentMethod.toLowerCase())
   )
   
   if (matchedAccount) {
     cashAccountId = matchedAccount.id
-  } else {
+  } else if (!isMercadoPago.value) {
     cashAccountId = cashAccounts.value[0]?.id
   }
 

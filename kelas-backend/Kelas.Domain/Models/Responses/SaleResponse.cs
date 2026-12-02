@@ -18,6 +18,7 @@ public class SaleResponse
     public decimal ChannelCostPercent { get; set; }
     public decimal ChannelCostAmount { get; set; }
     public decimal GrossIncome { get; set; }
+    public decimal? NetCollectedAmount { get; set; }
     public decimal TotalCOGS { get; set; }
     public decimal GrossProfit { get; set; }
     public decimal NetProfit { get; set; }

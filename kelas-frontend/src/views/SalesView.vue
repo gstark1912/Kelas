@@ -132,12 +132,16 @@
           <div class="flex justify-between"><span>Descuento ({{ selectedSale.discountPercent }}%):</span> <span>-{{ formatCurrency(selectedSale.discountAmount) }}</span></div>
           <div class="flex justify-between"><span>Envío ({{ selectedSale.shippingDetail || '' }}):</span> <span>{{ formatCurrency(selectedSale.shippingCost) }}</span></div>
           <div class="flex justify-between fw-600 border-top mt-8 pt-8">
-            <span>Ingreso Bruto:</span> <span>{{ formatCurrency(selectedSale.grossIncome) }}</span>
+            <span>{{ selectedSale.netCollectedAmount != null ? 'Total cobrado' : 'Ingreso Bruto' }}:</span> <span>{{ formatCurrency(selectedSale.grossIncome) }}</span>
           </div>
+          <template v-if="selectedSale.netCollectedAmount != null">
+            <div class="flex justify-between text-muted mt-4"><span>Comisión de Mercado Pago ({{ selectedSale.channelCostPercent }}%):</span> <span>{{ formatCurrency(selectedSale.channelCostAmount) }}</span></div>
+            <div class="flex justify-between mt-4"><span>Neto acreditado:</span> <strong>{{ formatCurrency(selectedSale.netCollectedAmount) }}</strong></div>
+          </template>
           <div class="flex justify-between text-muted mt-4"><span>COGS:</span> <span>{{ formatCurrency(selectedSale.totalCOGS) }}</span></div>
           <div class="flex justify-between mt-4"><span>Ganancia Bruta:</span> <span>{{ formatCurrency(selectedSale.grossProfit) }}</span></div>
           <div class="flex justify-between text-muted mt-4"><span>Costo Impositivo ({{ selectedSale.taxCostPercent }}%):</span> <span>{{ formatCurrency(selectedSale.taxCostAmount) }}</span></div>
-          <div class="flex justify-between text-muted mt-4"><span>Costo Canal ({{ selectedSale.channelCostPercent }}%):</span> <span>{{ formatCurrency(selectedSale.channelCostAmount) }}</span></div>
+          <div v-if="selectedSale.netCollectedAmount == null" class="flex justify-between text-muted mt-4"><span>Costo Canal ({{ selectedSale.channelCostPercent }}%):</span> <span>{{ formatCurrency(selectedSale.channelCostAmount) }}</span></div>
           <div class="flex justify-between text-positive fw-600 mt-8 pt-8 border-top" style="font-size: 1rem;">
             <span>Ganancia Neta:</span> <span>+{{ formatCurrency(selectedSale.netProfit) }}</span>
           </div>

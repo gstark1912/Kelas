@@ -80,8 +80,11 @@ public class SaleService : ISaleService
                 ReferenceId = sale.Id,
                 CreatedAt = now
             }, transaction);
+            if (sale.NetCollectedAmount.HasValue && sale.ChannelCostAmount != 0)
+                await RecordCommissionMovementAsync(sale, now, reversing: true, transaction);
+
             await _cashAccountRepository.DecrementBalanceAsync(
-                sale.CashAccountId.ToString(), sale.GrossIncome, transaction);
+                sale.CashAccountId.ToString(), sale.NetCollectedAmount ?? sale.GrossIncome, transaction);
             return true;
         });
     }
@@ -97,6 +100,10 @@ public class SaleService : ISaleService
 
         if (string.IsNullOrWhiteSpace(request.PaymentMethod))
             throw new BusinessException("El medio de pago es obligatorio.");
+
+        var isMercadoPago = string.Equals(request.PaymentMethod.Trim(), "Mercado Pago", StringComparison.OrdinalIgnoreCase);
+        if (isMercadoPago)
+            MercadoPagoCharge.ValidateRate(request.ChannelCostPercent);
 
         if (string.IsNullOrWhiteSpace(request.CashAccountId))
             throw new BusinessException("La cuenta de caja es obligatoria.");
@@ -115,6 +122,9 @@ public class SaleService : ISaleService
         var cashAccount = await _cashAccountRepository.GetByIdAsync(request.CashAccountId);
         if (cashAccount == null || !cashAccount.IsActive)
             throw new NotFoundException("CashAccount", request.CashAccountId);
+
+        if (isMercadoPago && !string.Equals(cashAccount.Name, "Mercado Pago", StringComparison.OrdinalIgnoreCase))
+            throw new BusinessException("Seleccioná la cuenta de Mercado Pago para registrar esta venta.");
 
         // 3. Fetch Raw Materials for COGS
         var rawMaterialIds = products.SelectMany(p => p.Recipe.Select(r => r.RawMaterialId)).Distinct().ToList();
@@ -164,6 +174,16 @@ public class SaleService : ISaleService
         decimal taxCostAmount = subtotalProductos * (request.TaxCostPercent / 100m);
         decimal channelCostAmount = subtotalProductos * (request.ChannelCostPercent / 100m);
         decimal grossIncome = (subtotalProductos - discountAmount) + request.ShippingCost;
+        decimal? netCollectedAmount = null;
+        if (isMercadoPago)
+        {
+            var charge = MercadoPagoCharge.Calculate(
+                subtotalProductos - discountAmount, request.ShippingCost, request.ChannelCostPercent);
+            grossIncome = charge.GrossIncome;
+            channelCostAmount = charge.Commission;
+            netCollectedAmount = charge.NetCollected;
+        }
+
         decimal grossProfit = grossIncome - totalCOGS - request.ShippingCost;
         decimal netProfit = grossProfit - taxCostAmount - channelCostAmount;
 
@@ -190,6 +210,7 @@ public class SaleService : ISaleService
                 ChannelCostPercent = request.ChannelCostPercent,
                 ChannelCostAmount = channelCostAmount,
                 GrossIncome = grossIncome,
+                NetCollectedAmount = netCollectedAmount,
                 TotalCOGS = totalCOGS,
                 GrossProfit = grossProfit,
                 NetProfit = netProfit,
@@ -229,8 +250,10 @@ public class SaleService : ISaleService
                 CreatedAt = DateTime.UtcNow
             };
             await _cashMovementRepository.CreateAsync(cashMovement, session);
+            if (isMercadoPago && channelCostAmount != 0)
+                await RecordCommissionMovementAsync(createdSale, request.Date, reversing: false, session);
 
-            await _cashAccountRepository.IncrementBalanceAsync(request.CashAccountId, grossIncome, session);
+            await _cashAccountRepository.IncrementBalanceAsync(request.CashAccountId, netCollectedAmount ?? grossIncome, session);
 
             await session.CommitTransactionAsync();
             return MapToResponse(createdSale);
@@ -240,6 +263,23 @@ public class SaleService : ISaleService
             await session.AbortTransactionAsync();
             throw;
         }
+    }
+
+    private async Task RecordCommissionMovementAsync(Sale sale, DateTime date, bool reversing, IClientSessionHandle session)
+    {
+        await _cashMovementRepository.CreateAsync(new CashMovement
+        {
+            CashAccountId = sale.CashAccountId,
+            Type = reversing == (sale.ChannelCostAmount > 0) ? "income" : "expense",
+            Concept = reversing ? "Anulación de comisión de Mercado Pago" : "Comisión de Mercado Pago",
+            Amount = Math.Abs(sale.ChannelCostAmount),
+            Description = $"Venta {sale.Id}",
+            Date = date,
+            Origin = "automatic",
+            ReferenceType = "Sale",
+            ReferenceId = sale.Id,
+            CreatedAt = DateTime.UtcNow
+        }, session);
     }
 
     public async Task<List<SaleResponse>> GetByFiltersAsync(DateTime? dateFrom, DateTime? dateTo, string? channel, string? paymentMethod)
@@ -281,6 +321,7 @@ public class SaleService : ISaleService
         ChannelCostPercent = sale.ChannelCostPercent,
         ChannelCostAmount = sale.ChannelCostAmount,
         GrossIncome = sale.GrossIncome,
+        NetCollectedAmount = sale.NetCollectedAmount,
         TotalCOGS = sale.TotalCOGS,
         GrossProfit = sale.GrossProfit,
         NetProfit = sale.NetProfit,

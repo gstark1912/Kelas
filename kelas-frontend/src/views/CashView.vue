@@ -134,7 +134,7 @@ import cashAccountService from '@/services/cashAccountService'
 import cashMovementService from '@/services/cashMovementService'
 import { formatCurrency, formatDate, toDateInputValue, toUtcDateEnd, toUtcDateStart } from '@/utils/format'
 
-const concepts = ['Venta', 'Compra MP', 'Gasto', 'Aporte de capital', 'Retiro de efectivo', 'Transferencia', 'Ajuste de saldo', 'Otro']
+const concepts = ['Venta', 'Comisión de Mercado Pago', 'Compra MP', 'Gasto', 'Aporte de capital', 'Retiro de efectivo', 'Transferencia', 'Ajuste de saldo', 'Otro']
 const columns = [
   { key: 'date', label: 'Fecha' },
   { key: 'cashAccountName', label: 'Cuenta' },
