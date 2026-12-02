@@ -57,6 +57,10 @@ public class Sale
     [BsonElement("grossIncome")]
     public decimal GrossIncome { get; set; }
 
+    [BsonElement("netCollectedAmount")]
+    [BsonIgnoreIfNull]
+    public decimal? NetCollectedAmount { get; set; }
+
     [BsonElement("totalCOGS")]
     public decimal TotalCOGS { get; set; }
 
